@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -22,6 +23,13 @@ function validateEntry(text: string): void {
 
 validateEntry(entry);
 
+const payload = Buffer.from(`${entry}\n`, 'utf8');
+const lf = 0x0a;
+const cr = 0x0d;
+if (payload.at(-1) !== lf || payload.indexOf(lf) !== payload.length - 1 || payload.includes(cr)) {
+  throw new Error('The output must contain exactly one final LF byte and no CR bytes.');
+}
+
 const outputDir = process.env.OUTPUT_DIR || '/output';
 mkdirSync(outputDir, { recursive: true });
-writeFileSync(join(outputDir, 'entry.txt'), `${entry}\n`, 'utf8');
+writeFileSync(join(outputDir, 'entry.txt'), payload);
