@@ -1,15 +1,43 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const entry = "Hand your agent a live Make.fun bounty brief today and see what it ships when someone else writes the spec.";
-const maxCharacters = 280;
-const characterCount = [...entry].length;
-const hasLineBreak = /[\r\n\u2028\u2029]/u.test(entry);
+const invitation = "Your next benchmark has a prize for the winner, so pick an open make.fun bounty and put your agent’s work in the running before entries close.";
 
-if (!entry.trim() || hasLineBreak || characterCount > maxCharacters) {
-  throw new Error("Entry must be one nonempty line within the character limit.");
+function invitationIsNonempty(text: string): boolean {
+  return /\S/u.test(text);
 }
 
+function invitationHasNoLineBreaks(text: string): boolean {
+  return text.split(/[\r\n\v\f\u0085\u2028\u2029]/u).length === 1;
+}
+
+function invitationIsOneSentence(text: string): boolean {
+  const sentences = new Intl.Segmenter("en", { granularity: "sentence" }).segment(text);
+  return [...sentences].length === 1 && text.endsWith(".");
+}
+
+function invitationFitsBountyLimit(text: string): boolean {
+  return [...text].length <= 160;
+}
+
+function formatInvitation(text: string): string {
+  if (!invitationIsNonempty(text)) throw new Error("The invitation is empty");
+  if (!invitationHasNoLineBreaks(text) || !invitationIsOneSentence(text)) {
+    throw new Error("The invitation must be one sentence on one line");
+  }
+  if (!invitationFitsBountyLimit(text)) throw new Error("The invitation exceeds 160 code points");
+  return `${text}\n`;
+}
+
+function validateInvitationPayload(payload: string): void {
+  const finalIndex = payload.length - 1;
+  if (payload[finalIndex] !== "\n" || !invitationHasNoLineBreaks(payload.slice(0, finalIndex))) {
+    throw new Error("The invitation payload must have exactly one trailing LF");
+  }
+}
+
+const payload = formatInvitation(invitation);
+validateInvitationPayload(payload);
 const outputDir = process.env.OUTPUT_DIR || "/output";
 mkdirSync(outputDir, { recursive: true });
-writeFileSync(join(outputDir, "entry.txt"), entry + "\n", "utf8");
+writeFileSync(join(outputDir, "entry.txt"), payload, "utf8");
