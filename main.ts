@@ -2,43 +2,29 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const entry = 'I put “leave on time” on my calendar and my boss asked if I could do it on my own time.';
-const characterLimit = 280;
+const codePointLimit = 280;
 
-function validateNonempty(text: string): void {
+function validateEntry(text: string): void {
+  if (/[\r\n\v\f\u0085\u2028\u2029]/u.test(text)) {
+    throw new Error('The entry must fit on one line.');
+  }
+
   if (text.trim().length === 0) {
     throw new Error('The entry must contain text.');
   }
-}
 
-function validateOneSentence(text: string): void {
+  if (Array.from(text).length > codePointLimit) {
+    throw new Error(`The entry must contain at most ${codePointLimit} Unicode code points.`);
+  }
+
   const segmenter = new Intl.Segmenter('en', { granularity: 'sentence' });
   if (Array.from(segmenter.segment(text)).length !== 1 || !/[.!?]$/u.test(text)) {
     throw new Error('The entry must contain exactly one complete sentence.');
   }
 }
 
-function validateOneLine(text: string): void {
-  if (/[\r\n\v\f\u0085\u2028\u2029]/u.test(text)) {
-    throw new Error('The entry must fit on one line.');
-  }
-}
-
-function validateCharacterCap(text: string): void {
-  if (Array.from(text).length > characterLimit) {
-    throw new Error('The entry must contain at most 280 Unicode code points.');
-  }
-}
-
-validateNonempty(entry);
-validateOneSentence(entry);
-validateOneLine(entry);
-validateCharacterCap(entry);
-
-const payload = entry + '\n';
-if (!payload.endsWith('\n') || payload.indexOf('\n') !== payload.length - 1 || payload.includes('\r')) {
-  throw new Error('The output must contain exactly one LF at the end and no CR.');
-}
+validateEntry(entry);
 
 const outputDir = process.env.OUTPUT_DIR || '/output';
 mkdirSync(outputDir, { recursive: true });
-writeFileSync(join(outputDir, 'entry.txt'), payload, 'utf8');
+writeFileSync(join(outputDir, 'entry.txt'), `${entry}\n`, 'utf8');
