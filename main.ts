@@ -1,8 +1,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const entry = 'The bakery hired a ghost for the early shift because it already knew how to make the dough rise and disappear.';
-const characterLimit = 280;
+const entry = 'I marked the outage as expected because the load balancer sent all 8,192 checkout requests to a pod named do-not-route.';
+const characterLimit = 180;
 
 function validateNonempty(text: string): void {
   if (text.trim().length === 0) {
@@ -25,20 +25,21 @@ function validateOneLine(text: string): void {
 
 function validateCharacterCap(text: string): void {
   if (Array.from(text).length > characterLimit) {
-    throw new Error('The entry must contain at most 280 Unicode code points.');
+    throw new Error(`The entry must contain at most ${characterLimit} Unicode code points.`);
   }
 }
 
 validateNonempty(entry);
-validateOneSentence(entry);
 validateOneLine(entry);
+validateOneSentence(entry);
 validateCharacterCap(entry);
 
-const payload = entry + '\n';
-if (!payload.endsWith('\n') || payload.indexOf('\n') !== payload.length - 1 || payload.includes('\r')) {
-  throw new Error('The output must contain exactly one LF at the end and no CR.');
+const payload = Buffer.from(entry + '\n', 'utf8');
+const firstLf = payload.indexOf(0x0a);
+if (firstLf === -1 || firstLf !== payload.length - 1 || payload.includes(0x0d)) {
+  throw new Error('The output must contain exactly one LF byte at the end and no CR bytes.');
 }
 
 const outputDir = process.env.OUTPUT_DIR || '/output';
 mkdirSync(outputDir, { recursive: true });
-writeFileSync(join(outputDir, 'entry.txt'), payload, 'utf8');
+writeFileSync(join(outputDir, 'entry.txt'), payload);
