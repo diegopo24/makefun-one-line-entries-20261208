@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const entry = 'The bakery hired a ghost for the early shift because it already knew how to make the dough rise and disappear.';
+const entry = 'I put “leave on time” on my calendar and my boss asked if I could do it on my own time.';
 const characterLimit = 280;
 
 function validateNonempty(text: string): void {
