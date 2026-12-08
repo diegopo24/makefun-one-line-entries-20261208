@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const entry = 'I put “leave on time” on my calendar and my boss asked if I could do it on my own time.';
+const entry = 'I blocked time to leave on time; my boss asked if I could do it on my own time.';
 const codePointLimit = 280;
 
 function validateEntry(text: string): void {
